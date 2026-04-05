@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evaluador de Activos Inmobiliarios</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e2e0d8;
+    --border2: #d0cec4;
+    --text: #1a1917;
+    --text2: #6b6860;
+    --text3: #9e9b94;
+    --green: #1a7a52;
+    --green-bg: #eaf5ee;
+    --green-bd: #b8dfc8;
+    --amber: #8a5c00;
+    --amber-bg: #fef6e4;
+    --amber-bd: #f5d88a;
+    --red: #9b2b2b;
+    --red-bg: #fdf0f0;
+    --red-bd: #f0c0c0;
+    --accent: #2c5f8a;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .app { max-width: 900px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+
+  header { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; color: var(--text); }
+  .header-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 7px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface); color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
+  .btn:hover { background: var(--surface2); color: var(--text); border-color: var(--border2); }
+  .btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
+  .btn-primary:hover { background: #333; }
+
+  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 1.25rem; align-items: start; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .card + .card { margin-top: 1.25rem; }
+
+  .section-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  input[type=number], select {
+    width: 100%; font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg); color: var(--text); appearance: none; -webkit-appearance: none;
+    transition: border-color 0.15s;
+  }
+  input[type=number]:focus, select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .results-stack { display: flex; flex-direction: column; gap: 1.25rem; }
+
+  .layer-title { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .layer-num { width: 18px; height: 18px; border-radius: 50%; background: var(--surface2); font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; color: var(--text2); flex-shrink: 0; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 500px) { .metrics-grid { grid-template-columns: 1fr 1fr; } }
+  .metric-card { background: var(--surface2); border-radius: var(--radius-sm); padding: 12px; }
+  .metric-label { font-size: 10px; color: var(--text3); margin-bottom: 6px; font-weight: 500; }
+  .metric-value { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; font-family: 'DM Mono', monospace; color: var(--text); }
+  .metric-value.good { color: var(--green); }
+  .metric-value.warn { color: var(--amber); }
+  .metric-value.bad { color: var(--red); }
+  .metric-badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 100px; margin-top: 5px; }
+  .badge-good { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+  .badge-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bd); }
+  .badge-bad { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-bd); }
+
+  .cf-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .cf-table td { padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .cf-table tr:last-child td { border-bottom: none; font-weight: 600; font-size: 14px; padding-top: 10px; }
+  .cf-table .cf-label { color: var(--text2); }
+  .cf-table .cf-val { text-align: right; font-family: 'DM Mono', monospace; }
+  .cf-pos { color: var(--green); }
+  .cf-neg { color: var(--red); }
+
+  .score-row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .score-row:last-child { margin-bottom: 0; }
+  .score-name { font-size: 11px; color: var(--text2); width: 120px; flex-shrink: 0; }
+  .score-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 2px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .score-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text2); width: 44px; text-align: right; }
+
+  .verdict { border-radius: var(--radius-sm); padding: 14px; display: flex; gap: 12px; }
+  .verdict-icon { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+  .verdict-content {}
+  .verdict-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .verdict-body { font-size: 12px; line-height: 1.6; }
+
+  .ref-toggle { font-size: 11px; color: var(--accent); cursor: pointer; text-decoration: underline; margin-bottom: 10px; display: inline-block; }
+  .ref-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .ref-table th { color: var(--text3); font-weight: 500; text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+  .ref-table td { padding: 6px 6px; color: var(--text2); border-bottom: 1px solid var(--border); }
+  .ref-table tr:last-child td { border-bottom: none; }
+  .ref-table tr.active td { color: var(--text); font-weight: 500; background: var(--surface2); }
+
+  .saved-list { display: flex; flex-direction: column; gap: 8px; }
+  .saved-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 12px; }
+  .saved-name { flex: 1; color: var(--text); font-weight: 500; }
+  .saved-meta { color: var(--text3); font-size: 11px; }
+  .saved-actions { display: flex; gap: 4px; }
+  .btn-xs { font-family: 'DM Sans', sans-serif; font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border2); background: transparent; color: var(--text2); cursor: pointer; }
+  .btn-xs:hover { background: var(--surface2); }
+  .btn-xs.danger:hover { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+  .empty-state { font-size: 12px; color: var(--text3); text-align: center; padding: 1rem 0; }
+
+  .save-row { display: flex; gap: 8px; margin-top: 12px; }
+  .save-row input[type=text] {
+    flex: 1; font-family: 'DM Sans', sans-serif; font-size: 13px;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg); color: var(--text);
+  }
+  .save-row input[type=text]:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+
+  @media print {
+    body { background: white; }
+    .app { padding: 1rem; max-width: 100%; }
+    .no-print { display: none !important; }
+    .layout { grid-template-columns: 1fr !important; }
+    .card { break-inside: avoid; }
+    header { margin-bottom: 1rem; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="header-row">
+      <div>
+        <h1>Evaluador de Activos Inmobiliarios</h1>
+        <div class="header-sub">Garajes · Trasteros · Pisos — Zaragoza, Valencia, Barcelona</div>
+      </div>
+      <div class="header-actions no-print">
+        <button class="btn" onclick="window.print()">Exportar PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="card">
+        <div class="section-label">Activo</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Tipo</label>
+            <select id="tipo" onchange="calc()">
+              <option value="garaje">Garaje</option>
+              <option value="trastero">Trastero</option>
+              <option value="piso">Piso</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Zona</label>
+            <select id="zona" onchange="calc()">
+              <option value="zaragoza">Zaragoza</option>
+              <option value="valencia">Valencia</option>
+              <option value="barcelona">Barcelona</option>
+              <option value="bcn_alred">Alred. Barcelona</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Precio de compra (€)</label>
+            <input type="number" id="precio" value="18000" min="0" oninput="calc()" />
+          </div>
+          <div class="field">
+            <label>Renta mensual (€)</label>
+            <input type="number" id="renta" value="90" min="0" oninput="calc()" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Gastos de compra — notaría, registro, ITP (€)</label>
+          <input type="number" id="gastos_compra" value="1200" min="0" oninput="calc()" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Financiación</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Capital propio (€)</label>
+            <input type="number" id="capital" value="6000" min="0" oninput="calc()" />
+          </div>
+          <div class="field">
+            <label>Importe financiado (€)</label>
+            <input type="number" id="prestamo" value="12000" min="0" oninput="calc()" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>TAE (%)</label>
+            <input type="number" id="tae" value="7" min="0" max="30" step="0.1" oninput="calc()" />
+          </div>
+          <div class="field">
+            <label>Plazo (años)</label>
+            <input type="number" id="plazo" value="6" min="1" max="30" oninput="calc()" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Gastos anuales del activo</div>
+        <div class="field-row">
+          <div class="field">
+            <label>IBI (€/año)</label>
+            <input type="number" id="ibi" value="80" min="0" oninput="calc()" />
+          </div>
+          <div class="field">
+            <label>Seguro (€/año)</label>
+            <input type="number" id="seguro" value="100" min="0" oninput="calc()" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Comunidad (€/año)</label>
+            <input type="number" id="comunidad" value="0" min="0" oninput="calc()" />
+          </div>
+          <div class="field">
+            <label>Vacancia estimada (meses/año)</label>
+            <input type="number" id="vacancia" value="1" min="0" max="12" oninput="calc()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- SAVED OPERATIONS -->
+      <div class="card no-print">
+        <div class="section-label">Operaciones guardadas</div>
+        <div class="saved-list" id="saved-list"></div>
+        <div class="save-row">
+          <input type="text" id="save-name" placeholder="Nombre de la operación..." />
+          <button class="btn btn-primary" onclick="saveOp()">Guardar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div class="results-stack">
+
+      <!-- LAYER 1 -->
+      <div class="card">
+        <div class="layer-title"><span class="layer-num">1</span> Filtro rápido</div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Rentabilidad bruta</div>
+            <div class="metric-value" id="m-rb">—</div>
+            <div id="b-rb"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Ratio cuota / renta</div>
+            <div class="metric-value" id="m-ratio">—</div>
+            <div id="b-ratio"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Cuota mensual</div>
+            <div class="metric-value" id="m-cuota">—</div>
+            <div id="b-cuota" style="font-size:10px;color:var(--text3);margin-top:4px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER 2 -->
+      <div class="card">
+        <div class="layer-title"><span class="layer-num">2</span> Flujo de caja anual</div>
+        <table class="cf-table">
+          <tr><td class="cf-label">Renta cobrada (<span id="cf-m">11</span> meses)</td><td class="cf-val cf-pos" id="cf-ing">—</td></tr>
+          <tr><td class="cf-label">Cuota préstamo (12 meses)</td><td class="cf-val cf-neg" id="cf-cuotas">—</td></tr>
+          <tr><td class="cf-label">IBI + seguro + comunidad</td><td class="cf-val cf-neg" id="cf-gastos">—</td></tr>
+          <tr><td class="cf-label">Flujo de caja neto anual</td><td class="cf-val" id="cf-neto">—</td></tr>
+        </table>
+        <div class="metrics-grid" style="margin-top:14px">
+          <div class="metric-card">
+            <div class="metric-label">FC mensual medio</div>
+            <div class="metric-value" id="m-fcm">—</div>
+            <div id="b-fcm"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Rentabilidad neta</div>
+            <div class="metric-value" id="m-rn">—</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:4px">sobre precio + gastos</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Payback estimado</div>
+            <div class="metric-value" id="m-pb">—</div>
+            <div id="b-pb" style="font-size:10px;color:var(--text3);margin-top:4px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYER 3 -->
+      <div class="card">
+        <div class="layer-title"><span class="layer-num">3</span> Scoring global</div>
+        <div id="scoring" style="margin-bottom:16px"></div>
+        <div id="verdict"></div>
+      </div>
+
+      <!-- REFERENCES -->
+      <div class="card">
+        <div class="layer-title" style="margin-bottom:8px">Referencias de mercado</div>
+        <span class="ref-toggle no-print" onclick="toggleRef()">Ver / ocultar tabla</span>
+        <div id="ref-wrap">
+          <table class="ref-table" id="ref-table"></table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const refs = {
+  garaje: {
+    zaragoza:  { pMin:12000, pMax:22000, rMin:65,  rMax:100 },
+    valencia:  { pMin:15000, pMax:30000, rMin:70,  rMax:120 },
+    barcelona: { pMin:25000, pMax:50000, rMin:130, rMax:200 },
+    bcn_alred: { pMin:15000, pMax:28000, rMin:80,  rMax:140 }
+  },
+  trastero: {
+    zaragoza:  { pMin:6000,  pMax:14000, rMin:45,  rMax:80  },
+    valencia:  { pMin:8000,  pMax:18000, rMin:55,  rMax:95  },
+    barcelona: { pMin:12000, pMax:25000, rMin:80,  rMax:150 },
+    bcn_alred: { pMin:8000,  pMax:18000, rMin:60,  rMax:110 }
+  },
+  piso: {
+    zaragoza:  { pMin:70000,  pMax:140000, rMin:450,  rMax:750  },
+    valencia:  { pMin:120000, pMax:250000, rMin:700,  rMax:1200 },
+    barcelona: { pMin:250000, pMax:500000, rMin:1200, rMax:2500 },
+    bcn_alred: { pMin:150000, pMax:300000, rMin:800,  rMax:1500 }
+  }
+};
+
+const zonaLabels = { zaragoza:'Zaragoza', valencia:'Valencia', barcelona:'Barcelona', bcn_alred:'Alred. BCN' };
+
+let refVisible = true;
+
+function f(n, d=0) {
+  if (isNaN(n) || n === null) return '—';
+  return n.toLocaleString('es-ES', { minimumFractionDigits:d, maximumFractionDigits:d });
+}
+
+function cuotaMensual(p, tae, anios) {
+  if (p <= 0 || anios <= 0) return 0;
+  const r = (tae/100)/12, n = anios*12;
+  if (r === 0) return p/n;
+  return p*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+}
+
+function badge(text, cls) {
+  return `<span class="metric-badge badge-${cls}">${text}</span>`;
+}
+
+function scoreBar(name, pct, label) {
+  const p = Math.min(100, Math.max(0, pct));
+  const c = p>=66 ? '#1a7a52' : p>=33 ? '#8a5c00' : '#9b2b2b';
+  return `<div class="score-row">
+    <span class="score-name">${name}</span>
+    <div class="score-track"><div class="score-fill" style="width:${p}%;background:${c}"></div></div>
+    <span class="score-val">${label}</span>
+  </div>`;
+}
+
+function toggleRef() {
+  refVisible = !refVisible;
+  document.getElementById('ref-wrap').style.display = refVisible ? 'block' : 'none';
+}
+
+function buildRef(tipo, zona) {
+  const zonas = ['zaragoza','valencia','barcelona','bcn_alred'];
+  let html = `<tr><th>Zona</th><th>Precio</th><th>Renta</th><th>Yield ref.</th></tr>`;
+  zonas.forEach(z => {
+    const r = refs[tipo][z];
+    const yMin = ((r.rMin*12/r.pMax)*100).toFixed(1);
+    const yMax = ((r.rMax*12/r.pMin)*100).toFixed(1);
+    const cls = z===zona ? ' class="active"' : '';
+    html += `<tr${cls}><td>${zonaLabels[z]}</td><td>€${f(r.pMin)}–€${f(r.pMax)}</td><td>€${r.rMin}–€${r.rMax}/mes</td><td>${yMin}%–${yMax}%</td></tr>`;
+  });
+  document.getElementById('ref-table').innerHTML = html;
+}
+
+function calc() {
+  const tipo     = document.getElementById('tipo').value;
+  const zona     = document.getElementById('zona').value;
+  const precio   = parseFloat(document.getElementById('precio').value)||0;
+  const renta    = parseFloat(document.getElementById('renta').value)||0;
+  const gCompra  = parseFloat(document.getElementById('gastos_compra').value)||0;
+  const prestamo = parseFloat(document.getElementById('prestamo').value)||0;
+  const tae      = parseFloat(document.getElementById('tae').value)||0;
+  const plazo    = parseFloat(document.getElementById('plazo').value)||1;
+  const vacancia = parseFloat(document.getElementById('vacancia').value)||0;
+  const ibi      = parseFloat(document.getElementById('ibi').value)||0;
+  const seguro   = parseFloat(document.getElementById('seguro').value)||0;
+  const comunidad= parseFloat(document.getElementById('comunidad').value)||0;
+
+  const meses     = 12 - vacancia;
+  const cuota     = cuotaMensual(prestamo, tae, plazo);
+  const cuotaA    = cuota*12;
+  const gastosA   = ibi+seguro+comunidad;
+  const ingresos  = renta*meses;
+  const costoTotal= precio+gCompra;
+  const rb        = precio>0 ? (renta*12/precio)*100 : 0;
+  const fcNeto    = ingresos - cuotaA - gastosA;
+  const fcMensual = fcNeto/12;
+  const rn        = costoTotal>0 ? (fcNeto/costoTotal)*100 : 0;
+  const ratio     = cuota>0 && renta>0 ? (cuota/renta)*100 : 0;
+
+  // Layer 1
+  const rbCls = rb>=7?'good':rb>=5?'warn':'bad';
+  document.getElementById('m-rb').className = 'metric-value '+rbCls;
+  document.getElementById('m-rb').textContent = rb.toFixed(1)+'%';
+  document.getElementById('b-rb').innerHTML = rb>=7?badge('Excelente','good'):rb>=5?badge('Aceptable','warn'):badge('Insuficiente','bad');
+
+  if (cuota>0 && renta>0) {
+    const rCls = ratio<=60?'good':ratio<=80?'warn':'bad';
+    document.getElementById('m-ratio').className = 'metric-value '+rCls;
+    document.getElementById('m-ratio').textContent = ratio.toFixed(0)+'%';
+    document.getElementById('b-ratio').innerHTML = ratio<=60?badge('Cuota baja','good'):ratio<=80?badge('Aceptable','warn'):badge('Riesgo alto','bad');
+  } else {
+    document.getElementById('m-ratio').className = 'metric-value good';
+    document.getElementById('m-ratio').textContent = 'Sin financ.';
+    document.getElementById('b-ratio').innerHTML = badge('Sin deuda','good');
+  }
+
+  document.getElementById('m-cuota').textContent = cuota>0 ? '€'+f(cuota,0)+'/mes' : '€0';
+  document.getElementById('b-cuota').textContent = cuota>0 ? `${plazo} años · TAE ${tae}%` : 'Compra al contado';
+
+  // Layer 2
+  document.getElementById('cf-m').textContent = meses.toFixed(0);
+  document.getElementById('cf-ing').textContent = '+€'+f(ingresos);
+  document.getElementById('cf-cuotas').textContent = cuota>0 ? '–€'+f(cuotaA) : '€0';
+  document.getElementById('cf-gastos').textContent = '–€'+f(gastosA);
+
+  const cfEl = document.getElementById('cf-neto');
+  cfEl.textContent = (fcNeto>=0?'+':'')+'€'+f(fcNeto);
+  cfEl.className = 'cf-val '+(fcNeto>=0?'cf-pos':'cf-neg');
+
+  const fcmEl = document.getElementById('m-fcm');
+  fcmEl.textContent = (fcMensual>=0?'':'')+'€'+f(fcMensual,0)+'/mes';
+  fcmEl.className = 'metric-value '+(fcMensual>=0?'good':'bad');
+  document.getElementById('b-fcm').innerHTML = fcMensual>=0?badge('Flujo positivo','good'):badge('Coste neto','bad');
+
+  const rnCls = rn>=5?'good':rn>=2?'warn':'bad';
+  document.getElementById('m-rn').className = 'metric-value '+rnCls;
+  document.getElementById('m-rn').textContent = rn.toFixed(1)+'%';
+
+  let pbTxt='—', pbSub='';
+  if (fcNeto>0) {
+    const pb = costoTotal/fcNeto;
+    pbTxt = pb.toFixed(1)+' años';
+    pbSub = pb<=12?'buen retorno':'plazo largo';
+  } else if (prestamo>0) {
+    const rentaSinCuota = ingresos-gastosA;
+    if (rentaSinCuota>0) { pbTxt='~'+Math.round(costoTotal/rentaSinCuota)+' años'; pbSub='tras fin del préstamo'; }
+    else { pbTxt='>30 años'; pbSub='revisar operación'; }
+  }
+  document.getElementById('m-pb').textContent = pbTxt;
+  document.getElementById('b-pb').textContent = pbSub;
+
+  // Layer 3 scoring
+  const sRB    = Math.min(100, (rb/10)*100);
+  const sFC    = fcNeto>=0 ? 100 : Math.max(0, 50+fcMensual*4);
+  const sRatio = cuota>0 ? Math.min(100, Math.max(0,(1-ratio/100)*150)) : 100;
+  const sRN    = Math.min(100, (rn/8)*100);
+  const sTotal = sRB*0.30 + sFC*0.35 + sRatio*0.20 + sRN*0.15;
+
+  document.getElementById('scoring').innerHTML =
+    scoreBar('Rentabilidad bruta', sRB,  rb.toFixed(1)+'%') +
+    scoreBar('Flujo de caja',      sFC,  fcNeto>=0?'positivo':'negativo') +
+    scoreBar('Carga de deuda',     sRatio, cuota>0?ratio.toFixed(0)+'%':'sin deuda') +
+    scoreBar('Rentabilidad neta',  sRN,  rn.toFixed(1)+'%');
+
+  let vBg, vIconBg, vIconColor, vIcon, vTitle, vBody;
+  if (sTotal>=65) {
+    vBg='var(--green-bg)'; vIconBg='#b8dfc8'; vIconColor='var(--green)'; vIcon='✓';
+    vTitle='<span style="color:var(--green)">Operación viable</span>';
+    vBody=`Rentabilidad bruta del ${rb.toFixed(1)}% con flujo de caja ${fcNeto>=0?'positivo':'manejable'}. La operación cumple los filtros de inversión conservadora. Verificar estado registral, situación de la comunidad y vacancia real de la zona antes de avanzar.`;
+  } else if (sTotal>=40) {
+    vBg='var(--amber-bg)'; vIconBg='#f5d88a'; vIconColor='var(--amber)'; vIcon='!';
+    vTitle='<span style="color:var(--amber)">Operación con riesgo</span>';
+    vBody=`Algunos indicadores están fuera del umbral recomendado.${rb<5?' La rentabilidad bruta es baja para el precio solicitado.':''}${ratio>80?' La carga de la deuda es elevada respecto a la renta esperada.':''} Revisar precio de compra o condiciones de financiación antes de avanzar.`;
+  } else {
+    vBg='var(--red-bg)'; vIconBg='#f0c0c0'; vIconColor='var(--red)'; vIcon='✕';
+    vTitle='<span style="color:var(--red)">No recomendada</span>';
+    vBody=`Con los datos actuales, la operación no supera los filtros mínimos. La rentabilidad bruta del ${rb.toFixed(1)}% y el flujo de caja resultante no justifican la inversión. Considera negociar el precio de compra o ajustar las condiciones de financiación.`;
+  }
+
+  document.getElementById('verdict').innerHTML = `
+    <div class="verdict" style="background:${vBg}">
+      <div class="verdict-icon" style="background:${vIconBg};color:${vIconColor}">${vIcon}</div>
+      <div class="verdict-content">
+        <div class="verdict-title">${vTitle}</div>
+        <div class="verdict-body">${vBody}</div>
+      </div>
+    </div>`;
+
+  buildRef(tipo, zona);
+}
+
+// SAVED OPERATIONS
+function getSaved() {
+  try { return JSON.parse(localStorage.getItem('eval_ops')||'[]'); } catch(e) { return []; }
+}
+function setSaved(ops) { localStorage.setItem('eval_ops', JSON.stringify(ops)); }
+
+function renderSaved() {
+  const ops = getSaved();
+  const el = document.getElementById('saved-list');
+  if (!ops.length) { el.innerHTML='<div class="empty-state">No hay operaciones guardadas</div>'; return; }
+  el.innerHTML = ops.map((op,i)=>`
+    <div class="saved-item">
+      <span class="saved-name">${op.name}</span>
+      <span class="saved-meta">${op.tipo} · ${zonaLabels[op.zona]} · €${f(op.precio)}</span>
+      <div class="saved-actions">
+        <button class="btn-xs" onclick="loadOp(${i})">Cargar</button>
+        <button class="btn-xs danger" onclick="deleteOp(${i})">Borrar</button>
+      </div>
+    </div>`).join('');
+}
+
+function saveOp() {
+  const name = document.getElementById('save-name').value.trim();
+  if (!name) { alert('Escribe un nombre para la operación'); return; }
+  const op = {
+    name,
+    tipo:      document.getElementById('tipo').value,
+    zona:      document.getElementById('zona').value,
+    precio:    document.getElementById('precio').value,
+    renta:     document.getElementById('renta').value,
+    gastos_compra: document.getElementById('gastos_compra').value,
+    capital:   document.getElementById('capital').value,
+    prestamo:  document.getElementById('prestamo').value,
+    tae:       document.getElementById('tae').value,
+    plazo:     document.getElementById('plazo').value,
+    vacancia:  document.getElementById('vacancia').value,
+    ibi:       document.getElementById('ibi').value,
+    seguro:    document.getElementById('seguro').value,
+    comunidad: document.getElementById('comunidad').value,
+  };
+  const ops = getSaved();
+  ops.unshift(op);
+  setSaved(ops);
+  document.getElementById('save-name').value = '';
+  renderSaved();
+}
+
+function loadOp(i) {
+  const op = getSaved()[i];
+  if (!op) return;
+  Object.keys(op).forEach(k => {
+    const el = document.getElementById(k);
+    if (el) el.value = op[k];
+  });
+  calc();
+}
+
+function deleteOp(i) {
+  const ops = getSaved();
+  ops.splice(i,1);
+  setSaved(ops);
+  renderSaved();
+}
+
+calc();
+renderSaved();
+</script>
+</body>
+</html>
